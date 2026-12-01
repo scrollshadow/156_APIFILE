@@ -1,17 +1,17 @@
 const db = require('../models');
 
-const Komik = db.Komik;
-const Penulis = db.Penulis;
-const Genre = db.Genre;
+const komik = db.Komik;
+const penulis = db.Penulis;
+const genre = db.Genre;
 
 async function getAll(req, res) {
   try {
-    const komiks = await Komik.findAll({
+    const komik = await Komik.findAll({
       include: [
         {
-          model: Penulis,
-          as: "penulis",
-          attributes: ["id", "nama", "email"],
+          model: Author,
+          as: "author_detail",
+          attributes: ["id", "name", "email"],
         },
         {
           model: Genre,
@@ -21,21 +21,22 @@ async function getAll(req, res) {
       ],
     });
 
-    return res.status(200).json(komiks);
+    return res.status(200).json(komik);
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
 }
 
+
 async function create(req, res) {
     try {
-        const {
+        const [
             judul,
             sinopsis,
             tahun_terbit,
             penulis_id,
             genre_ids
-        } = req.body;
+        ] = req.body;
 
         const penulis = await Penulis.findByPk(penulis_id);
 
@@ -60,14 +61,14 @@ async function create(req, res) {
         if (genre_ids && genre_ids.length > 0) {
             const genres = await Genre.findAll({
                 where: {
-                    id: genre_ids
+                    id : genre_ids
                 }
             });
 
             await komik.setGenre(genres);
         }
 
-        const result = await Komik.findByPk(komik.id, {
+        const result = await Komik.findByPk(komik, id, {
             include: [
                 {
                     model: Penulis,
@@ -89,7 +90,7 @@ async function create(req, res) {
         });
 
     } catch (error) {
-        return res.status(500).json({
+        return res.status(500).json ({
             message: error.message
         });
     }
@@ -131,8 +132,8 @@ async function update(req, res) {
                     model: Penulis, 
                     as: "penulis"
                 }, 
-                { 
-                    model: Genre, 
+
+                { model: Genre, 
                     as: "genre", 
                     through: { 
                         attributes: [] 
