@@ -1,17 +1,17 @@
 const db = require('../models');
 
-const komik = db.Komik;
-const penulis = db.Penulis;
-const genre = db.Genre;
+const Komik = db.Komik;
+const Penulis = db.Penulis;
+const Genre = db.Genre;
 
 async function getAll(req, res) {
   try {
-    const komik = await Komik.findAll({
+    const komiks = await Komik.findAll({
       include: [
         {
-          model: Author,
-          as: "author_detail",
-          attributes: ["id", "name", "email"],
+          model: Penulis,
+          as: "penulis",
+          attributes: ["id", "nama", "email"],
         },
         {
           model: Genre,
@@ -21,22 +21,21 @@ async function getAll(req, res) {
       ],
     });
 
-    return res.status(200).json(komik);
+    return res.status(200).json(komiks);
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
 }
 
-
 async function create(req, res) {
     try {
-        const [
+        const {
             judul,
             sinopsis,
             tahun_terbit,
             penulis_id,
             genre_ids
-        ] = req.body;
+        } = req.body;
 
         const penulis = await Penulis.findByPk(penulis_id);
 
@@ -58,17 +57,26 @@ async function create(req, res) {
             penulis_id
         });
 
-        if (genre_ids && genre_ids.length > 0) {
-            const genres = await Genre.findAll({
-                where: {
-                    id : genre_ids
-                }
-            });
+        if (genre_ids) {
+            let parsedGenreIds = genre_ids;
+            if (typeof genre_ids === 'string') {
+                parsedGenreIds = genre_ids.startsWith('[')
+                    ? JSON.parse(genre_ids)
+                    : [genre_ids];
+            }
 
-            await komik.setGenre(genres);
+            if (parsedGenreIds.length > 0) {
+                const genres = await Genre.findAll({
+                    where: {
+                        id: parsedGenreIds
+                    }
+                });
+
+                await komik.setGenre(genres);
+            }
         }
 
-        const result = await Komik.findByPk(komik, id, {
+        const result = await Komik.findByPk(komik.id, {
             include: [
                 {
                     model: Penulis,
@@ -90,7 +98,8 @@ async function create(req, res) {
         });
 
     } catch (error) {
-        return res.status(500).json ({
+        console.error("ERROR DETAIL:", error);
+        return res.status(500).json({
             message: error.message
         });
     }
@@ -119,8 +128,15 @@ async function update(req, res) {
         await komik.update({ judul, sinopsis, tahun_terbit, penulis_id }); 
         
         if (genre_ids) { 
+            let parsedGenreIds = genre_ids;
+            if (typeof genre_ids === 'string') {
+                parsedGenreIds = genre_ids.startsWith('[')
+                    ? JSON.parse(genre_ids)
+                    : [genre_ids];
+            }
+
             const genres = await Genre.findAll({ 
-                where: { id: genre_ids } 
+                where: { id: parsedGenreIds } 
             });
 
             await komik.setGenre(genres);
@@ -132,8 +148,8 @@ async function update(req, res) {
                     model: Penulis, 
                     as: "penulis"
                 }, 
-
-                { model: Genre, 
+                { 
+                    model: Genre, 
                     as: "genre", 
                     through: { 
                         attributes: [] 

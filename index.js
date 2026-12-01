@@ -13,7 +13,7 @@ app.use('/api', require('./routes/api'));
 async function startServer() {
     await connectDatabase();
     app.listen(PORT, () => {
-        console.log(`Server running at http://localhost:${PORT}`);
+        console.log(`Server running at http://localhost:${PORT}`); 
     });
 }
 

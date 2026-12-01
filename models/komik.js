@@ -19,7 +19,7 @@ module.exports = (sequelize, DataTypes) => {
         },
         gambar: {
             type: DataTypes.STRING,
-            allowNull: false
+            allowNull: true
         },
         penulis_id: {
             type: DataTypes.INTEGER,
