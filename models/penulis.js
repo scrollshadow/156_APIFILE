@@ -17,9 +17,17 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.STRING,
             allowNull: false
         }
-    }, {
+    }, 
+    {
         tableName: "penulis",
         timestamps: true
     });
-    return Penulis;
+    
 };
+    Penulis.associate = (models) => {
+        Penulis.hasMany(models.Komik, {
+        foreignKey: "penulis_id",
+        as: "komik"
+    });
+    return Penulis;
+}
